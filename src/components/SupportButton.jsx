@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 
-export default function SupportButton({ problemId, initialCount = 1,  onCreatorStatus,}) {
+export default function SupportButton({
+  problemId,
+  initialCount = 1,
+  onCreatorStatus,
+  variant = "pill",
+}) {
   const [count, setCount] = useState(
     typeof initialCount === "number" ? initialCount : 1
   );
@@ -333,6 +338,32 @@ setSupported(userSupported);
       setLoading(false);
     }
   };
+
+  // ==========================================
+  // FACEBOOK-STYLE LIKE (icon + count only)
+  // ==========================================
+  if (variant === "facebook") {
+    const disabled = loading || checkingStatus || supported || isCreator;
+
+    return (
+      <button
+        type="button"
+        onClick={handleSupport}
+        disabled={disabled}
+        title={
+          isCreator
+            ? "आप अपनी समस्या को स्वयं support नहीं कर सकते"
+            : undefined
+        }
+        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition ${
+          supported ? "text-sky-600" : "text-slate-500"
+        } ${isCreator ? "cursor-not-allowed" : "hover:bg-slate-50"}`}
+      >
+        <span className="text-xl leading-none">👍</span>
+        <span>{count}</span>
+      </button>
+    );
+  }
 
   // ==========================================
   // CREATOR UI

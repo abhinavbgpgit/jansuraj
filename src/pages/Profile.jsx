@@ -181,6 +181,7 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [photoError, setPhotoError] = useState("");
 
   // ==========================================
   // FETCH PROFILE
@@ -236,13 +237,10 @@ export default function Profile() {
       education: user.education || "",
       profession: user.profession || "",
       skills: Array.isArray(user.skills) ? [...user.skills] : [],
-      areaType: user.areaType || "rural",
-      block: user.block || "",
-      panchayat: user.panchayat || "",
-      localBody: user.localBody || "",
-      ward: user.ward || "",
+      photo: user.photo || "",
     });
     setSaveError("");
+    setPhotoError("");
     setSaveSuccess(false);
     setIsEditing(true);
   }
@@ -251,10 +249,87 @@ export default function Profile() {
     setIsEditing(false);
     setEditForm(null);
     setSaveError("");
+    setPhotoError("");
   }
 
   function updateField(field, value) {
     setEditForm((f) => ({ ...f, [field]: value }));
+  }
+
+  // ==========================================
+  // PROFILE PHOTO — resize + compress before upload
+  // ==========================================
+  function compressImage(file, maxWidth = 1200, quality = 0.75) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = (event) => {
+        const img = new Image();
+
+        img.onload = () => {
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Image processing failed"));
+            return;
+          }
+
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+
+        img.onerror = () => reject(new Error("Invalid image"));
+        img.src = event.target.result;
+      };
+
+      reader.onerror = () => reject(new Error("Unable to read image"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePhotoChange(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    const MAX_SIZE = 5 * 1024 * 1024;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setPhotoError(t("Please upload only JPG, PNG or WEBP images."));
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_SIZE) {
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+      setPhotoError(
+        t("Image size is {size} MB. Maximum 5 MB allowed.", { size: sizeMB })
+      );
+      e.target.value = "";
+      return;
+    }
+
+    try {
+      const compressed = await compressImage(file, 1200, 0.75);
+      setPhotoError("");
+      updateField("photo", compressed);
+    } catch (err) {
+      console.error("Photo compression error:", err);
+      setPhotoError(t("Failed to process image. Please try another one."));
+    }
+
+    e.target.value = "";
   }
 
   function toggleSkill(skill) {
@@ -307,24 +382,26 @@ export default function Profile() {
         );
       }
 
-      // LOCATION FIELDS
-      const locationResponse = await axios.put(
-        `${backendUrl}/api/members/${user._id}/location`,
-        {
-          district: user.district,
-          areaType: editForm.areaType,
-          block: editForm.areaType === "rural" ? editForm.block : "",
-          panchayat: editForm.areaType === "rural" ? editForm.panchayat : "",
-          localBody: editForm.areaType === "urban" ? editForm.localBody : "",
-          ward: editForm.ward,
-        },
-        { withCredentials: true }
-      );
-
-      if (!locationResponse.data?.success) {
-        throw new Error(
-          locationResponse.data?.message || "Failed to update address."
+      // PROFILE PHOTO — sirf tab bhejo jab user ne nayi photo choose ki ho
+      if (editForm.photo && editForm.photo !== user.photo) {
+        const photoBlob = await fetch(editForm.photo).then((res) =>
+          res.blob()
         );
+
+        const photoFormData = new FormData();
+        photoFormData.append("photo", photoBlob, "profile-photo.jpg");
+
+        const photoResponse = await axios.put(
+          `${backendUrl}/api/members/${user._id}/profile`,
+          photoFormData,
+          { withCredentials: true }
+        );
+
+        if (!photoResponse.data?.success) {
+          throw new Error(
+            photoResponse.data?.message || "Failed to update profile photo."
+          );
+        }
       }
 
       await fetchProfile();
@@ -382,11 +459,6 @@ export default function Profile() {
   // ==========================================
   // DERIVED DISPLAY VALUES
   // ==========================================
-  const districtNode = getDistrictNode(user.district);
-  const blockOptions = districtNode?.rural?.blocks || [];
-  const panchayatOptions = districtNode?.rural?.panchayats || [];
-  const localBodyOptions = districtNode?.urban?.local_bodies || [];
-
   const districtName = getDistrictName(user.district);
   const blockName = user.block ? getBlockName(user.district, user.block) : "";
   const panchayatName = user.panchayat
@@ -467,9 +539,9 @@ export default function Profile() {
         <div className="px-4 pb-8 sm:px-8 md:px-10">
           <div className="-mt-14 flex flex-col items-center gap-4 sm:-mt-16 sm:flex-row sm:justify-between">
             <div className="relative mt-4 shrink-0">
-              {user.photo ? (
+              {(isEditing ? editForm.photo : user.photo) ? (
                 <img
-                  src={user.photo}
+                  src={isEditing ? editForm.photo : user.photo}
                   alt={user.name}
                   className="h-28 w-28 rounded-full border-4 border-white object-cover shadow-lg sm:h-32 sm:w-32"
                 />
@@ -479,7 +551,7 @@ export default function Profile() {
                 </div>
               )}
 
-              {user.registrationStatus === "completed" && (
+              {!isEditing && user.registrationStatus === "completed" && (
                 <span
                   className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-xs font-bold text-white shadow sm:h-7 sm:w-7"
                   aria-label={t("Verified member")}
@@ -487,9 +559,32 @@ export default function Profile() {
                   ✓
                 </span>
               )}
+
+              {isEditing && (
+                <label
+                  htmlFor="profile-photo-input"
+                  title={t("Change Photo")}
+                  className="absolute bottom-1 right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-slate-900 text-sm text-white shadow hover:bg-slate-700 sm:h-9 sm:w-9"
+                >
+                  📷
+                  <input
+                    id="profile-photo-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handlePhotoChange}
+                    className="hidden"
+                  />
+                </label>
+              )}
             </div>
 
             <div className="min-w-0 w-full flex-1 text-center mt-4 sm:mt-[70px] sm:text-left">
+              {isEditing && photoError && (
+                <p className="mb-1 text-xs font-medium text-red-600">
+                  ⚠️ {photoError}
+                </p>
+              )}
+
               <h1 className="truncate text-[22px] font-bold leading-tight text-slate-900 sm:text-[30px]">
                 {user.name}
               </h1>
@@ -658,141 +753,26 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* AREA TYPE */}
+          {/* ADDRESS - fixed, not editable */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-slate-700">
-              {t("Area type")}
+              {t("Address")}
             </label>
 
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  updateField("areaType", "rural");
-                  updateField("block", "");
-                  updateField("panchayat", "");
-                  updateField("localBody", "");
-                }}
-                className={`rounded-2xl border p-3 text-sm font-semibold transition-all duration-200 ${
-                  editForm.areaType === "rural"
-                    ? "border-green-500 bg-green-50 text-green-700 ring-2 ring-green-100"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-green-300"
-                }`}
-              >
-                🌾 {t("Rural area")}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  updateField("areaType", "urban");
-                  updateField("block", "");
-                  updateField("panchayat", "");
-                  updateField("localBody", "");
-                }}
-                className={`rounded-2xl border p-3 text-sm font-semibold transition-all duration-200 ${
-                  editForm.areaType === "urban"
-                    ? "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-100"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"
-                }`}
-              >
-                🏙️ {t("Urban area")}
-              </button>
+            <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-500">
+              <span>🔒</span>
+              <span className="flex-1">
+                {[
+                  districtName,
+                  user.areaType === "urban" ? localBodyName : blockName,
+                  user.areaType === "rural" ? panchayatName : "",
+                  wardName && `${t("Ward")} ${wardName}`,
+                ]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </span>
+              <span className="text-xs">{t("Cannot be changed")}</span>
             </div>
-          </div>
-
-          {/* DISTRICT - fixed, not editable */}
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              {t("District")}
-            </label>
-
-            <input
-              type="text"
-              value={districtName}
-              disabled
-              className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-500"
-            />
-          </div>
-
-          {/* BLOCK + PANCHAYAT (rural) OR LOCAL BODY (urban) */}
-          {editForm.areaType === "rural" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  {t("Block")}
-                </label>
-
-                <select
-                  value={editForm.block}
-                  onChange={(e) => updateField("block", e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
-                >
-                  <option value="">{t("Choose")}</option>
-                  {blockOptions.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  {t("Gram panchayat")}
-                </label>
-
-                <select
-                  value={editForm.panchayat}
-                  onChange={(e) => updateField("panchayat", e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
-                >
-                  <option value="">{t("Choose")}</option>
-                  {panchayatOptions.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          ) : (
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                {t("Urban local body")}
-              </label>
-
-              <select
-                value={editForm.localBody}
-                onChange={(e) => updateField("localBody", e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
-              >
-                <option value="">{t("Choose")}</option>
-                {localBodyOptions.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* WARD */}
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700">
-              {t("Ward number")}
-            </label>
-
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder={t("e.g. 12")}
-              value={editForm.ward}
-              onChange={(e) =>
-                updateField("ward", e.target.value.replace(/\D/g, ""))
-              }
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
-            />
           </div>
 
           {/* PHONE - read only */}

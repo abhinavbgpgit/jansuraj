@@ -6,6 +6,81 @@ import { useLanguage } from "../i18n";
 import PhotoPreview from "../components/PhotoPreview";
 import SupportButton from "../components/SupportButton";
 
+// ==========================================
+// Backend se aane wale raw slug values
+// (jaise "ward_30") ko readable text me badalta hai.
+// ==========================================
+function formatLabel(value) {
+  if (value === null || value === undefined) return "";
+
+  return String(value)
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b[a-zA-Z]/g, (char) => char.toUpperCase());
+}
+
+// ==========================================
+// FACEBOOK-STYLE ENGAGEMENT ROW
+// Like (real support count) • Comment (details page) • Share
+// ==========================================
+function IssueEngagementBar({ issue }) {
+  const [shareCount, setShareCount] = useState(0);
+
+  const handleShare = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const url = `${window.location.origin}/issues/${issue._id}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: issue.category || "जनसुराज समस्या",
+          text: issue.description || "",
+          url,
+        });
+      } else {
+        await navigator.clipboard.writeText(url);
+      }
+
+      setShareCount((c) => c + 1);
+    } catch (err) {
+      // User cancelled share sheet — ignore
+      if (err?.name !== "AbortError") {
+        console.error("Share error:", err);
+      }
+    }
+  };
+
+  return (
+    <div className="mt-4 flex items-center divide-x divide-slate-100 border-t border-slate-100 pt-1">
+      <SupportButton
+        problemId={issue._id}
+        initialCount={issue.reportCount || 1}
+        variant="facebook"
+      />
+
+      <Link
+        to={`/issues/${issue._id}`}
+        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-50"
+      >
+        <span className="text-xl leading-none">💬</span>
+        <span>{issue.commentCount || 0}</span>
+      </Link>
+
+      <button
+        type="button"
+        onClick={handleShare}
+        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-50"
+      >
+        <span className="text-xl leading-none">↗</span>
+        <span>{shareCount}</span>
+      </button>
+    </div>
+  );
+}
+
 export default function Issues() {
   const { t } = useLanguage();
   const [issues, setIssues] = useState([]);
@@ -67,15 +142,15 @@ export default function Issues() {
     const parts = [];
 
     if (issue.district) {
-      parts.push(`जिला: ${issue.district}`);
+      parts.push(`जिला: ${formatLabel(issue.district)}`);
     }
 
     if (issue.areaType === "urban" && issue.localBody) {
-      parts.push(`नगर निकाय: ${issue.localBody}`);
+      parts.push(`नगर निकाय: ${formatLabel(issue.localBody)}`);
     }
 
     if (issue.ward) {
-      parts.push(`वार्ड: ${issue.ward}`);
+      parts.push(`वार्ड: ${formatLabel(issue.ward)}`);
     }
 
     if (parts.length === 0) {
@@ -178,12 +253,12 @@ export default function Issues() {
            PROBLEM LIST
         ====================================== */
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {issues.map((issue) => (
             <div
               key={issue._id}
               // to={`/issues/${issue._id}`}
-              className="group rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
+              className="group flex flex-col rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
             >
               {/* =================================
                   STATUS + DATE
@@ -221,7 +296,7 @@ export default function Issues() {
               ================================= */}
 
               <h2 className="text-lg font-bold leading-7 text-slate-900 group-hover:text-sky-600">
-                {issue.category || "समस्या"}
+                {formatLabel(issue.category) || "समस्या"}
               </h2>
 
               {/* =================================
@@ -262,30 +337,25 @@ export default function Issues() {
                   </div>
                 )}
 
-              {/* =================================
-                  REPORT COUNT
-              ================================= */}
+              <div className="mt-auto">
+                {/* =================================
+                    DETAILS
+                ================================= */}
 
-              <div className="mt-4 text-xs text-slate-500">
-                {issue.reportCount || 1} लोगों ने इस समस्या को रिपोर्ट किया
-              </div>
+                <div className="mt-5 flex items-center justify-end text-sm font-semibold">
+                  <Link
+                    to={`/issues/${issue._id}`}
+                    className="text-sky-600 hover:text-sky-700"
+                  >
+                    विस्तार देखें →
+                  </Link>
+                </div>
 
-              <SupportButton
-                problemId={issue._id}
-                initialCount={issue.reportCount || 1}
-              />
+                {/* =================================
+                    LIKE • COMMENT • SHARE
+                ================================= */}
 
-              {/* =================================
-                  DETAILS
-              ================================= */}
-
-              <div className="mt-5 flex items-center justify-end text-sm font-semibold">
-                <Link
-                  to={`/issues/${issue._id}`}
-                  className="text-sky-600 hover:text-sky-700"
-                >
-                  विस्तार देखें →
-                </Link>
+                <IssueEngagementBar issue={issue} />
               </div>
             </div>
           ))}
