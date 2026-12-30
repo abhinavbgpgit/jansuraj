@@ -5,7 +5,6 @@ import axios from "axios";
 import joinImageHi from "../assets/jansuraj_join_image.png";
 import joinImageEn from "../assets/jansuraj_join_image_eng.png";
 import mobileJoinImage from "../assets/mobile_view_login_image.png";
-import joinButtonIcon from "../assets/join_button.png";
 import loginButtonIcon from "../assets/login_button.png";
 import LanguageToggle from "../components/LanguageToggle";
 import { useLanguage } from "../i18n";
@@ -85,34 +84,6 @@ export default function Landing() {
             </div>
 
             <div className="grid md:flex md:justify-center md:items-center w-[95%] mx-auto justify-items-center gap-2">
-
-              {/* ==========================================
-                  JOIN
-              ========================================== */}
-              <Link
-                to="/join"
-                className="w-full max-w-[360px] mx-auto"
-              >
-                <div className="flex items-center gap-4 rounded-lg px-2 py-2 min-h-[64px] bg-gradient-to-r from-emerald-500 to-teal-400 text-white shadow-lg hover:shadow-2xl transform transition hover:-translate-y-1">
-
-                  <img
-                    src={joinButtonIcon}
-                    alt="Jansuraaj"
-                    className="h-20 w-20 rounded-md  bg-white/20 "
-                  />
-
-                  <div className="text-left">
-                    <div className="text-2xl font-semibold">
-                      {t("Join Jansuraaj")}
-                    </div>
-
-                    {/* <div className="mt-1 text-xs opacity-90">
-                      {t("Create your member profile and verify your phone for login.")}
-                    </div> */}
-                  </div>
-
-                </div>
-              </Link>
 
               {/* ==========================================
                   LOGIN

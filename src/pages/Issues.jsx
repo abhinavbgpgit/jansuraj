@@ -257,16 +257,11 @@ export default function Issues() {
           {issues.map((issue) => (
             <div
               key={issue._id}
-<<<<<<< HEAD
-              // to={`/issues/${issue._id}`}
-              className="group flex flex-col rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 transition hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
-=======
-              className={`group rounded-3xl border bg-white p-5 text-slate-900 transition ${
+              className={`group flex flex-col rounded-3xl border bg-white p-5 text-slate-900 transition ${
                 issue.isDeleted
                   ? "border-red-200 bg-red-50"
                   : "border-slate-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
               }`}
->>>>>>> 78087de8662650fbe39455d19a95c824992eb827
             >
               {/* =================================
                   STATUS + DATE
@@ -376,49 +371,20 @@ export default function Issues() {
                     {issue.reportCount || 1} लोगों ने इस समस्या को रिपोर्ट किया
                   </div>
 
-<<<<<<< HEAD
-              <div className="mt-auto">
-                {/* =================================
-                    DETAILS
-                ================================= */}
+                  <div className="mt-auto">
+                    <div className="mt-5 flex items-center justify-end text-sm font-semibold">
+                      <Link
+                        to={`/issues/${issue._id}`}
+                        className="text-sky-600 hover:text-sky-700"
+                      >
+                        विस्तार देखें →
+                      </Link>
+                    </div>
 
-                <div className="mt-5 flex items-center justify-end text-sm font-semibold">
-                  <Link
-                    to={`/issues/${issue._id}`}
-                    className="text-sky-600 hover:text-sky-700"
-                  >
-                    विस्तार देखें →
-                  </Link>
-                </div>
-
-                {/* =================================
-                    LIKE • COMMENT • SHARE
-                ================================= */}
-
-                <IssueEngagementBar issue={issue} />
-              </div>
-=======
-                  <SupportButton
-                    problemId={issue._id}
-                    initialCount={issue.reportCount || 1}
-                  />
+                    <IssueEngagementBar issue={issue} />
+                  </div>
                 </>
               )}
-
-              {/* =================================
-                  DETAILS
-              ================================= */}
-              {!issue.isDeleted && (
-                <div className="mt-5 flex items-center justify-end text-sm font-semibold">
-                  <Link
-                    to={`/issues/${issue._id}`}
-                    className="text-sky-600 hover:text-sky-700"
-                  >
-                    विस्तार देखें →
-                  </Link>
-                </div>
-              )}
->>>>>>> 78087de8662650fbe39455d19a95c824992eb827
             </div>
           ))}
         </div>
