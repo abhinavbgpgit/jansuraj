@@ -1,16 +1,16 @@
 import React, { useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
 import joinImageHi from "../assets/jansuraj_join_image.png";
 import joinImageEn from "../assets/jansuraj_join_image_eng.png";
 import mobileJoinImage from "../assets/mobile_view_login_image.png";
-import loginButtonIcon from "../assets/login_button.png";
 import LanguageToggle from "../components/LanguageToggle";
+import Login from "./Login";
 import { useLanguage } from "../i18n";
 
 export default function Landing() {
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
   const navigate = useNavigate();
   const joinImage = language === "en" ? joinImageEn : joinImageHi;
 
@@ -75,45 +75,16 @@ export default function Landing() {
             className="h-full w-full min-h-[420px] object-cover md:hidden"
           />
 
-          {/* Buttons */}
-          <div className="absolute inset-x-0 bottom-24 max-[1300px]:bottom-14 px-3 py-3 translate-y-[50px]">
+          <div className="absolute inset-x-0 top-3 z-10 flex justify-center px-3 md:top-5">
+            <LanguageToggle
+              desktopWide
+              className="bg-white/90 backdrop-blur-md shadow-lg"
+            />
+          </div>
 
-            {/* LANGUAGE TOGGLE */}
-            <div className="mb-3 flex justify-center">
-              <LanguageToggle className="bg-white/90 backdrop-blur-md shadow-lg" />
-            </div>
-
-            <div className="grid md:flex md:justify-center md:items-center w-[95%] mx-auto justify-items-center gap-2">
-
-              {/* ==========================================
-                  LOGIN
-              ========================================== */}
-              <Link
-                to="/login"
-                className="w-full max-w-[360px] mx-auto"
-              >
-                <div className="flex items-center gap-4 rounded-lg px-2 py-2 min-h-[64px] bg-white border border-slate-200 shadow-sm hover:shadow-md transform transition hover:-translate-y-1">
-
-                  <img
-                    src={loginButtonIcon}
-                    alt="Jansuraaj"
-                    className="h-20 w-20 rounded-md  bg-slate-100 "
-                  />
-
-                  <div className="text-left">
-                    <div className="text-2xl font-semibold text-slate-900">
-                      {t("Login")}
-                    </div>
-
-                    {/* <div className="mt-1 text-xs text-slate-600">
-                      {t("Login to report an issue")}
-                    </div> */}
-                  </div>
-
-                </div>
-              </Link>
-
-            </div>
+          {/* Login form */}
+          <div className="absolute inset-x-0 bottom-3 px-3 py-3">
+            <Login embedded />
           </div>
         </div>
       </div>

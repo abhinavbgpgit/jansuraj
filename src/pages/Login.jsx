@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useLanguage } from "../i18n";
 
-export default function Login() {
+export default function Login({ embedded = false }) {
   const { t } = useLanguage();
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
@@ -220,37 +220,33 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-72px)] items-center justify-center bg-slate-50 px-4 py-8">
+    <div
+      className={
+        embedded
+          ? "w-full"
+          : "flex min-h-[calc(100vh-72px)] items-center justify-center bg-slate-50 px-4 py-8"
+      }
+    >
 
-      <div className="relative w-full max-w-md rounded-[32px] border border-slate-200 bg-white p-8 shadow-soft">
+      <div
+        className={`relative mx-auto w-full max-w-md rounded-[24px] border border-slate-200 bg-white p-5 shadow-xl sm:p-8 ${
+          embedded ? "bg-white/95 backdrop-blur-sm" : "shadow-soft"
+        }`}
+      >
 
         {/* =================================================
             CLOSE BUTTON
         ================================================= */}
 
-        <Link
-          to="/"
-          className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
-          aria-label={t("Close")}
-        >
-          ×
-        </Link>
-
-        {/* =================================================
-            HEADER
-        ================================================= */}
-
-        <div className="mb-6 text-center">
-
-          <h1 className="text-3xl font-semibold text-slate-900">
-            {t("Login to Jansuraaj")}
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-500">
-            {t("Enter the phone number you used to join.")}
-          </p>
-
-        </div>
+        {!embedded && (
+          <Link
+            to="/"
+            className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200"
+            aria-label={t("Close")}
+          >
+            ×
+          </Link>
+        )}
 
         {/* =================================================
             MOBILE NUMBER LOGIN FORM
